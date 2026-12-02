@@ -1,3 +1,4 @@
+from hashlib import sha256
 import logging
 import os
 from pathlib import Path
@@ -22,6 +23,7 @@ class StoredFile(BaseModel):
 async def upload_file(
     request: Request,
     filename: str = Query(min_length=1, max_length=200),
+    session_id: str | None = Query(default=None, min_length=1, max_length=256),
 ) -> StoredFile:
     """Store one file sent as the request body."""
     if (
@@ -38,6 +40,8 @@ async def upload_file(
 
     file_id = uuid4()
     storage = AsyncPath(Path(data_root) / "backend" / "filestorage")
+    if session_id is not None:
+        storage /= sha256(session_id.encode()).hexdigest()
     temporary = storage / f".{file_id}.upload"
     destination = storage / f"{file_id}--{filename}"
     size = 0
